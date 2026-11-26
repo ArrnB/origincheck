@@ -1,0 +1,16 @@
+ddgs==9.16.1
+fastapi==0.165.0
+httpx==0.28.1
+huggingface_hub==2.4.0
+numpy==2.5.5
+protobuf==7.36.2
+pypdf==7.1.1
+pytest==9.2.0
+python-docx==1.2.0
+python-multipart==0.0.34
+safetensors==0.8.0
+sentence-transformers==6.3.0
+sentencepiece==0.2.3
+trafilatura==2.4.0
+transformers==5.24.1
+uvicorn==0.54.0

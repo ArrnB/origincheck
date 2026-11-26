@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OriginCheck</title>
+  <meta name="description" content="Self-hosted plagiarism and AI-writing checker with highlighted, cited reports.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%233b5bdb'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' stroke='white' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#/">
+      <span class="brand-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      OriginCheck
+    </a>
+    <nav class="nav">
+      <a href="#/" data-nav="home">New scan</a>
+      <a href="#/history" data-nav="history">History</a>
+    </nav>
+    <div class="status-chip" id="status-chip"></div>
+    <button class="icon-btn" id="theme-btn" title="Toggle theme" aria-label="Toggle theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- ============ HOME ============ -->
+  <section id="view-home" class="hidden">
+    <div class="hero">
+      <h1>Check a document for plagiarism &amp; AI writing</h1>
+      <p>Upload a paper and get a highlighted report: matched sources with ready-to-use citations, plus an AI-writing estimate per passage.</p>
+    </div>
+
+    <form class="card upload-card" id="scan-form">
+      <div class="seg" role="tablist">
+        <button type="button" class="active" data-mode="file">Upload file</button>
+        <button type="button" data-mode="text">Paste text</button>
+      </div>
+
+      <div id="mode-file">
+        <label class="dropzone" id="dropzone">
+          <input type="file" id="file-input" accept=".pdf,.docx,.txt,.md" hidden>
+          <svg class="dz-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 18v-6"/><path d="M9.5 14.5L12 12l2.5 2.5"/></svg>
+          <div class="big" id="dz-label">Drop a file here or click to browse</div>
+          <div class="muted" id="dz-sub">PDF, DOCX, TXT or Markdown · up to <span id="max-mb">15</span> MB</div>
+        </label>
+      </div>
+
+      <div id="mode-text" class="hidden">
+        <input type="text" id="text-title" placeholder="Title (optional)" style="margin-bottom:8px">
+        <textarea id="text-input" placeholder="Paste your essay, article or assignment here…"></textarea>
+        <div class="paste-meta"><span>At least 20 words. 300+ words gives reliable AI detection.</span><span id="word-count">0 words</span></div>
+      </div>
+
+      <div class="options">
+        <label class="opt"><input type="checkbox" name="use_web" checked><span><b>Search the internet</b><small>Web pages via <span id="provider-name">search</span></small></span></label>
+        <label class="opt"><input type="checkbox" name="use_scholarly" checked><span><b>Wikipedia &amp; publications</b><small>OpenAlex scholarly works</small></span></label>
+        <label class="opt"><input type="checkbox" name="use_repository" checked><span><b>Compare with my repository</b><small>Documents you saved earlier</small></span></label>
+        <label class="opt"><input type="checkbox" name="save_to_repository"><span><b>Save to repository</b><small>Future scans will check against it</small></span></label>
+        <label class="opt"><input type="checkbox" name="semantic" checked><span><b>Detect paraphrasing</b><small>Meaning-level, not only exact words</small></span></label>
+        <label class="opt"><input type="checkbox" name="run_ai" checked><span><b>AI-writing detection</b><small>Per-sentence probability</small></span></label>
+        <label class="opt"><input type="checkbox" name="exclude_quotes" checked><span><b>Exclude quotes</b><small>Text in "quotation marks"</small></span></label>
+        <label class="opt"><input type="checkbox" name="exclude_bibliography" checked><span><b>Exclude bibliography</b><small>After a References heading</small></span></label>
+      </div>
+
+      <div class="upload-actions">
+        <span class="muted" style="font-size:13px">Scans run on your server. Text is sent only to the search engines you enable.</span>
+        <button class="btn btn-primary" id="scan-btn" type="submit" disabled>Start scan</button>
+      </div>
+      <div class="error-box hidden" id="form-error"></div>
+    </form>
+
+    <div class="section-title"><span>Recent scans</span><a href="#/history" style="font-size:13px;font-weight:500">View all</a></div>
+    <div class="card history" id="recent"></div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section id="view-history" class="hidden">
+    <div class="section-title" style="margin-top:0"><span style="font-size:20px">Scan history</span></div>
+    <div class="card history" id="history"></div>
+  </section>
+
+  <!-- ============ PROGRESS ============ -->
+  <section id="view-progress" class="hidden">
+    <div class="card progress-card">
+      <div class="spinner"></div>
+      <h2 id="p-name">Scanning…</h2>
+      <div class="muted" id="p-words"></div>
+      <div class="bar"><div id="p-bar"></div></div>
+      <div class="stage" id="p-stage">Queued</div>
+      <div class="hint">Web search and AI detection run in parallel. The first scan also downloads the models, so it is slower.</div>
+      <div class="error-box hidden" id="p-error"></div>
+    </div>
+  </section>
+
+  <!-- ============ REPORT ============ -->
+  <section id="view-report" class="hidden">
+    <div class="report-head">
+      <div>
+        <h1 id="r-name"></h1>
+        <div class="meta" id="r-meta"></div>
+      </div>
+      <div class="report-actions">
+        <button class="btn btn-sm" id="btn-print">Download PDF</button>
+        <button class="btn btn-sm" id="btn-json">Export JSON</button>
+        <a class="btn btn-sm btn-primary" href="#/">New scan</a>
+      </div>
+    </div>
+
+    <div class="scores">
+      <div class="card score-card active" data-tab="sim" id="sc-sim"></div>
+      <div class="card score-card" data-tab="ai" id="sc-ai"></div>
+    </div>
+
+    <div class="tabs">
+      <button class="active" data-tab="sim">Similarity report</button>
+      <button data-tab="ai">AI writing report</button>
+    </div>
+
+    <div class="panel" id="panel-sim">
+      <h2 class="panel-title">Similarity report</h2>
+      <div class="layout">
+        <div class="card doc-pane"><div class="doc" id="doc-sim"></div></div>
+        <aside class="card sidebar" id="side-sim"></aside>
+      </div>
+    </div>
+
+    <div class="panel hidden" id="panel-ai">
+      <h2 class="panel-title">AI writing report</h2>
+      <div class="layout">
+        <div class="card doc-pane"><div class="doc" id="doc-ai"></div></div>
+        <aside class="card sidebar" id="side-ai"></aside>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="tip" id="tip"></div>
+<div class="toast" id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
